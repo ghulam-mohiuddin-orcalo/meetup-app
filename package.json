@@ -1,0 +1,25 @@
+{
+  "name": "meetup-app",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "backend/auth-service",
+    "backend/room-service",
+    "backend/signaling-service",
+    "backend/chat-service",
+    "backend/notification-service",
+    "backend/api-gateway",
+    "frontend"
+  ],
+  "scripts": {
+    "dev:auth": "cd backend/auth-service && npm run start:dev",
+    "dev:room": "cd backend/room-service && npm run start:dev",
+    "dev:signaling": "cd backend/signaling-service && npm run start:dev",
+    "dev:chat": "cd backend/chat-service && npm run start:dev",
+    "dev:notification": "cd backend/notification-service && npm run start:dev",
+    "dev:gateway": "cd backend/api-gateway && npm run start:dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build:all": "npm run build --workspaces",
+    "install:all": "npm install --workspaces"
+  }
+}

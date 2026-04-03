@@ -1,0 +1,126 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: meetup
+      POSTGRES_PASSWORD: meetup_secret
+      POSTGRES_DB: meetup_db
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+
+  auth-service:
+    build: ./backend/auth-service
+    ports:
+      - '3001:3001'
+    environment:
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: meetup
+      DATABASE_PASSWORD: meetup_secret
+      DATABASE_NAME: meetup_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_SECRET: meetup-jwt-secret-change-in-production
+      JWT_REFRESH_SECRET: meetup-refresh-secret-change-in-production
+      PORT: 3001
+    depends_on:
+      - postgres
+      - redis
+
+  room-service:
+    build: ./backend/room-service
+    ports:
+      - '3002:3002'
+    environment:
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: meetup
+      DATABASE_PASSWORD: meetup_secret
+      DATABASE_NAME: meetup_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_SECRET: meetup-jwt-secret-change-in-production
+      PORT: 3002
+    depends_on:
+      - postgres
+      - redis
+
+  signaling-service:
+    build: ./backend/signaling-service
+    ports:
+      - '3003:3003'
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_SECRET: meetup-jwt-secret-change-in-production
+      PORT: 3003
+    depends_on:
+      - redis
+
+  chat-service:
+    build: ./backend/chat-service
+    ports:
+      - '3004:3004'
+    environment:
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: meetup
+      DATABASE_PASSWORD: meetup_secret
+      DATABASE_NAME: meetup_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_SECRET: meetup-jwt-secret-change-in-production
+      PORT: 3004
+    depends_on:
+      - postgres
+      - redis
+
+  notification-service:
+    build: ./backend/notification-service
+    ports:
+      - '3005:3005'
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_SECRET: meetup-jwt-secret-change-in-production
+      PORT: 3005
+    depends_on:
+      - redis
+
+  api-gateway:
+    build: ./backend/api-gateway
+    ports:
+      - '3000:3000'
+    environment:
+      AUTH_SERVICE_URL: http://auth-service:3001
+      ROOM_SERVICE_URL: http://room-service:3002
+      SIGNALING_SERVICE_URL: http://signaling-service:3003
+      CHAT_SERVICE_URL: http://chat-service:3004
+      JWT_SECRET: meetup-jwt-secret-change-in-production
+      PORT: 3000
+    depends_on:
+      - auth-service
+      - room-service
+
+  frontend:
+    build: ./frontend
+    ports:
+      - '3010:3000'
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3000
+      NEXT_PUBLIC_SIGNALING_URL: http://localhost:3003
+      NEXT_PUBLIC_CHAT_URL: http://localhost:3004
+    depends_on:
+      - api-gateway
+
+volumes:
+  postgres_data:
